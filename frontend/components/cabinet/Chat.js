@@ -1,0 +1,50 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '@/lib/api';
+
+export default function Chat({ swapId, myId }) {
+  const [messages, setMessages] = useState([]);
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const box = useRef(null);
+
+  const load = useCallback(async () => {
+    try { setMessages((await api(`/swaps/${swapId}/messages`)).messages); }
+    catch (err) { setError(err.message); }
+  }, [swapId]);
+
+  // Новые сообщения подтягиваем раз в 4 секунды
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 4000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [messages.length]);
+
+  async function send(e) {
+    e.preventDefault();
+    if (!text.trim()) return;
+    try {
+      await api(`/swaps/${swapId}/messages`, { method: 'POST', body: { text } });
+      setText('');
+      load();
+    } catch (err) { setError(err.message); }
+  }
+
+  return (
+    <div className="chat">
+      <div className="chat-box" ref={box}>
+        {messages.length === 0 && <p className="muted center">Напиши первое сообщение и договоритесь о времени занятия</p>}
+        {messages.map((m) => (
+          <div key={m.id} className={m.senderId === myId ? 'msg mine' : 'msg'}>{m.text}</div>
+        ))}
+      </div>
+      {error && <div className="error">{error}</div>}
+      <form className="chat-form" onSubmit={send}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Сообщение..." maxLength={1000} />
+        <button className="btn">Отправить</button>
+      </form>
+    </div>
+  );
+}

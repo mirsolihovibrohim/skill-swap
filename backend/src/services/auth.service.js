@@ -1,0 +1,117 @@
+import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
+import User from '../models/User.js';
+import EmailCode from '../models/EmailCode.js';
+import ApiError from '../utils/ApiError.js';
+import * as tokens from './token.service.js';
+import { sendVerificationCode } from './mail.service.js';
+
+const CODE_TTL_MS = 10 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 60 * 1000;
+const MAX_ATTEMPTS = 5;
+
+export const publicUser = (u) => ({
+  id: u.id,
+  email: u.email,
+  name: u.name,
+  bio: u.bio,
+  role: u.role,
+  createdAt: u.createdAt,
+  telegramLinked: !!u.telegramId,
+  skills: (u.skills || []).map((s) => ({ id: s.id, name: s.name, type: s.type, level: s.level })),
+});
+
+async function issueTokens(user) {
+  const accessToken = tokens.signAccessToken(user);
+  const refresh = await tokens.createRefreshToken(user.id);
+  return { accessToken, refresh };
+}
+
+const hashCode = (code) => crypto.createHash('sha256').update(code).digest('hex');
+
+// Создаёт новый код и отправляет его на почту (не чаще раза в минуту)
+async function sendCode(user) {
+  const last = await EmailCode.findOne({ userId: user._id });
+  if (last && Date.now() - last.createdAt.getTime() < RESEND_COOLDOWN_MS) {
+    throw new ApiError(429, 'Подождите минуту перед повторной отправкой кода');
+  }
+  const code = String(crypto.randomInt(100000, 1000000)); // 6 цифр
+  await EmailCode.deleteMany({ userId: user._id });
+  await EmailCode.create({ userId: user._id, codeHash: hashCode(code), expiresAt: new Date(Date.now() + CODE_TTL_MS) });
+  await sendVerificationCode(user.email, code);
+}
+
+export async function register({ email, password, name }) {
+  const passwordHash = await bcrypt.hash(password, 12);
+  let user = await User.findOne({ email });
+
+  if (user) {
+    if (user.isEmailVerified) throw new ApiError(409, 'Email уже зарегистрирован');
+    // Почту не подтвердили (например, опечатка или потерянный код): обновляем данные и шлём код снова
+    user.passwordHash = passwordHash;
+    user.name = name;
+    await user.save();
+  } else {
+    user = await User.create({ email, passwordHash, name, isEmailVerified: false });
+  }
+
+  await sendCode(user);
+  return { email };
+}
+
+export async function verifyEmail({ email, code }) {
+  const user = await User.findOne({ email });
+  const doc = user && (await EmailCode.findOne({ userId: user._id }));
+  if (!user || !doc || doc.expiresAt < new Date()) throw new ApiError(400, 'Код недействителен или истёк');
+
+  if (doc.attempts >= MAX_ATTEMPTS) {
+    await doc.deleteOne();
+    throw new ApiError(429, 'Слишком много попыток. Запросите новый код');
+  }
+  if (hashCode(code) !== doc.codeHash) {
+    doc.attempts += 1;
+    await doc.save();
+    throw new ApiError(400, 'Неверный код');
+  }
+
+  await doc.deleteOne();
+  user.isEmailVerified = true;
+  await user.save();
+  return { user: publicUser(user), ...(await issueTokens(user)) };
+}
+
+export async function resendCode({ email }) {
+  const user = await User.findOne({ email });
+  // Ответ всегда одинаковый, чтобы нельзя было выяснять, кто зарегистрирован
+  if (user && !user.isEmailVerified) await sendCode(user);
+}
+
+export async function login({ email, password }) {
+  const user = await User.findOne({ email }).select('+passwordHash');
+  const ok = user && (await bcrypt.compare(password, user.passwordHash));
+  if (!ok) throw new ApiError(401, 'Неверный email или пароль');
+  if (user.isBlocked) throw new ApiError(403, 'Аккаунт заблокирован');
+
+  if (!user.isEmailVerified) {
+    // Отправляем свежий код и просим подтвердить почту
+    await sendCode(user).catch((err) => { if (!(err instanceof ApiError)) console.error(err); });
+    throw new ApiError(403, 'Подтвердите email: мы отправили вам код', { needsVerification: true });
+  }
+
+  return { user: publicUser(user), ...(await issueTokens(user)) };
+}
+
+export async function refresh(oldToken) {
+  if (!oldToken) throw new ApiError(401, 'Нет refresh-токена');
+  const userId = await tokens.consumeRefreshToken(oldToken);
+  if (!userId) throw new ApiError(401, 'Refresh-токен недействителен');
+
+  const user = await User.findById(userId);
+  if (!user || user.isBlocked) throw new ApiError(401, 'Пользователь недоступен');
+
+  return { user: publicUser(user), ...(await issueTokens(user)) };
+}
+
+export async function logout(token) {
+  if (token) await tokens.revokeRefreshToken(token);
+}
