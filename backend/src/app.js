@@ -11,7 +11,7 @@ import { notFound, errorHandler } from './middlewares/errorHandler.js';
 const app = express();
 
 // За прокси хостинга (Render и т.п.) нужно, чтобы rate limit видел настоящий IP
-app.set('trust proxy', 1);
+app.set('trust proxy', env.trustProxy);
 
 app.use(helmet());
 app.use(
