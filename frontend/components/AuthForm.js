@@ -21,8 +21,9 @@ export default function AuthForm({ mode }) {
     setError(''); setDetails([]); setBusy(true);
     try {
       if (isRegister) {
-        await register(form);
-        toVerify();
+        const d = await register(form);
+        if (d.accessToken) router.push('/profile');
+        else toVerify();
       } else {
         await login({ email: form.email, password: form.password });
         router.push('/profile');

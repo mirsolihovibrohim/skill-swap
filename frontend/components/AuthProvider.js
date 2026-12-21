@@ -35,7 +35,12 @@ export default function AuthProvider({ children }) {
       login: (b) => authenticate('/auth/login', b),
       verify: (b) => authenticate('/auth/verify-email', b),
       // регистрация только отправляет код, пользователь входит после подтверждения
-      register: (b) => api('/auth/register', { method: 'POST', body: b }),
+      // если подтверждение почты выключено, сервер сразу возвращает токен
+      register: async (b) => {
+        const d = await api('/auth/register', { method: 'POST', body: b });
+        if (d.accessToken) { setToken(d.accessToken); setUser(d.user); }
+        return d;
+      },
     }}>
       {children}
     </AuthContext.Provider>

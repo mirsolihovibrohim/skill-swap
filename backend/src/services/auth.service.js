@@ -5,6 +5,7 @@ import EmailCode from '../models/EmailCode.js';
 import ApiError from '../utils/ApiError.js';
 import * as tokens from './token.service.js';
 import { sendVerificationCode } from './mail.service.js';
+import env from '../config/env.js';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -44,6 +45,18 @@ async function sendCode(user) {
 export async function register({ email, password, name }) {
   const passwordHash = await bcrypt.hash(password, 12);
   let user = await User.findOne({ email });
+
+  // Подтверждение почты выключено: создаём аккаунт и сразу входим
+  if (!env.emailVerification) {
+    if (user && user.isEmailVerified) throw new ApiError(409, 'Email уже зарегистрирован');
+    if (user) {
+      Object.assign(user, { passwordHash, name, isEmailVerified: true });
+      await user.save();
+    } else {
+      user = await User.create({ email, passwordHash, name, isEmailVerified: true });
+    }
+    return { user: publicUser(user), ...(await issueTokens(user)) };
+  }
 
   if (user) {
     if (user.isEmailVerified) throw new ApiError(409, 'Email уже зарегистрирован');
@@ -92,6 +105,10 @@ export async function login({ email, password }) {
   if (!ok) throw new ApiError(401, 'Неверный email или пароль');
   if (user.isBlocked) throw new ApiError(403, 'Аккаунт заблокирован');
 
+  if (!user.isEmailVerified && !env.emailVerification) {
+    user.isEmailVerified = true;
+    await user.save();
+  }
   if (!user.isEmailVerified) {
     // Отправляем свежий код и просим подтвердить почту
     await sendCode(user).catch((err) => { if (!(err instanceof ApiError)) console.error(err); });

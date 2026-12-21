@@ -21,6 +21,8 @@ const env = {
   smtpUser: process.env.SMTP_USER || '',
   smtpPass: process.env.SMTP_PASS || '',
   mailFrom: process.env.MAIL_FROM || '',
+  // EMAIL_VERIFICATION=off: вход сразу после регистрации, без кода на почту
+  emailVerification: process.env.EMAIL_VERIFICATION !== 'off',
   brevoApiKey: process.env.BREVO_API_KEY || '',
   // Сколько прокси стоит перед сервером: Render = 1, Vercel (rewrites) + Render = 2
   trustProxy: Number(process.env.TRUST_PROXY) || 1,

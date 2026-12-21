@@ -20,9 +20,11 @@ const respond = (res, status, result) => {
 };
 
 // После регистрации токены НЕ выдаём: сначала нужно подтвердить почту
+// (если подтверждение почты выключено, сразу входим)
 export const register = asyncHandler(async (req, res) => {
-  const { email } = await authService.register(req.body);
-  res.status(201).json({ needsVerification: true, email });
+  const result = await authService.register(req.body);
+  if (result.accessToken) return respond(res, 201, result);
+  res.status(201).json({ needsVerification: true, email: result.email });
 });
 
 export const verifyEmail = asyncHandler(async (req, res) => {
