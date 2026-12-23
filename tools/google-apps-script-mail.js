@@ -7,7 +7,7 @@
 // 5. Скопируйте URL веб-приложения (заканчивается на /exec)
 // 6. На Render добавьте: GAS_MAIL_URL = этот URL, GAS_MAIL_SECRET = ваш SECRET
 
-const SECRET = 'ZAMENI_NA_SVOY_DLINNIY_PAROL';
+const SECRET = 'ibrohimhonjonponson20110406';
 
 function doPost(e) {
   try {
