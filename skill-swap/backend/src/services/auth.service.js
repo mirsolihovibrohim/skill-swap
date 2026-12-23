@@ -33,6 +33,9 @@ async function issueTokens(user) {
   return { accessToken, refresh };
 }
 
+// Код на почту просим, только если почта настроена (иначе письмо не уйдёт)
+const needEmailCode = () => env.emailVerification && mailConfigured();
+
 const hashCode = (code) => crypto.createHash('sha256').update(code).digest('hex');
 
 // Создаёт новый код и отправляет его на почту (не чаще раза в минуту)
@@ -53,7 +56,7 @@ export async function register({ email, password, name }) {
   let user = await User.findOne({ email });
 
   // Подтверждение почты выключено: создаём аккаунт и сразу входим
-  if (!env.emailVerification) {
+  if (!needEmailCode()) {
     if (user && user.isEmailVerified) throw new ApiError(409, 'Email уже зарегистрирован');
     if (user) {
       Object.assign(user, { passwordHash, name, isEmailVerified: true });
@@ -111,7 +114,7 @@ export async function login({ email, password }) {
   if (!ok) throw new ApiError(401, 'Неверный email или пароль');
   if (user.isBlocked) throw new ApiError(403, 'Аккаунт заблокирован');
 
-  if (!user.isEmailVerified && !env.emailVerification) {
+  if (!user.isEmailVerified && !needEmailCode()) {
     user.isEmailVerified = true;
     await user.save();
   }

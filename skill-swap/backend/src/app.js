@@ -10,6 +10,9 @@ import { notFound, errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
 
+// Сюда бот добавит webhook (до express.json: Telegraf сам читает тело запроса)
+export const botRouter = express.Router();
+
 // За прокси хостинга (Render и т.п.) нужно, чтобы rate limit видел настоящий IP
 app.set('trust proxy', env.trustProxy);
 
@@ -21,6 +24,7 @@ app.use(
   })
 );
 app.use(morgan(env.isProd ? 'combined' : 'dev'));
+app.use(botRouter);
 app.use(express.json({ limit: '10kb' }));
 app.use(cookieParser());
 

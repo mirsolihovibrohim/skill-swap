@@ -11,9 +11,6 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      # off = без кода на почту. Когда настроишь Brevo, удали эту строку
-      - key: EMAIL_VERIFICATION
-        value: "off"
       - key: TRUST_PROXY
         value: "2"
       - key: JWT_ACCESS_SECRET
@@ -22,7 +19,9 @@ services:
         sync: false
       - key: CLIENT_URL
         sync: false
-      - key: BREVO_API_KEY
+      - key: GAS_MAIL_URL
+        sync: false
+      - key: GAS_MAIL_SECRET
         sync: false
       - key: MAIL_FROM
         sync: false

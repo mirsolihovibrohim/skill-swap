@@ -42,3 +42,23 @@ npm run make-admin -- sizning@email.com
 - Render bepul server 15 daqiqa ishlatilmasa "uxlaydi" (birinchi ochilish ~50 sekund), bot ham to'xtaydi.
   Yechim: cron-job.org da har 10 daqiqada `.../api/health` ga so'rov qo'ying.
 - Botni bir vaqtda ham kompyuterda, ham Render'da ishga tushirmang (bitta token = bitta joy).
+
+## 6. Email (Google Apps Script — Brevo o'rniga)
+1. **script.google.com** → **Новый проект**
+2. `tools/google-apps-script-mail.js` dagi kodni to'liq ko'chirib qo'ying
+3. `SECRET` qatoriga uzun parol o'ylab yozing (faqat harf va raqam)
+4. **Развернуть** → **Новое развертывание** → ⚙️ → **Веб-приложение**
+   - Запуск от имени: **Я**
+   - Кто имеет доступ: **Все**
+5. **Развернуть** → Gmail'ga ruxsat bering (Advanced → Go to project → Allow)
+6. `/exec` bilan tugaydigan URL'ni nusxalang
+7. Render → Environment:
+   - `GAS_MAIL_URL` = shu URL
+   - `GAS_MAIL_SECRET` = SECRET'dagi parol
+   - `EMAIL_VERIFICATION` qatorini **o'chiring** (endi ro'yxatdan o'tishda email kod so'raladi)
+
+## 7. Telegram bot
+Render → Environment: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`.
+Render'da bot **webhook** orqali ishlaydi (server uxlasa ham Telegram uni uyg'otadi).
+Logs'da `Telegram-бот запущен (webhook)` chiqishi kerak.
+⚠️ Kompyuterda `npm run dev` qilsangiz, bot Render'dan uziladi. Keyin Render'da **Manual Deploy** qiling.

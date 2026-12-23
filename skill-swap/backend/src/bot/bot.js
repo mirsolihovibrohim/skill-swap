@@ -9,6 +9,8 @@ import * as userService from '../services/user.service.js';
 import * as telegramService from '../services/telegram.service.js';
 import * as infoService from '../services/info.service.js';
 import { t, pickLang } from './texts.js';
+import crypto from 'node:crypto';
+import { botRouter } from '../app.js';
 
 // Всё, что пришло от пользователей, экранируем: иначе в сообщение можно подсунуть HTML-разметку
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -238,9 +240,28 @@ export async function startBot() {
     bot.telegram.setMyCommands(commands(t(lang), lang), { language_code: lang }).catch(() => {});
   }
 
-  bot.launch({ dropPendingUpdates: true }).catch((err) => console.error('Бот не запустился:', err.message));
-  console.log('Telegram-бот запущен');
-
-  process.once('SIGINT', () => bot.stop('SIGINT'));
-  process.once('SIGTERM', () => bot.stop('SIGTERM'));
+  if (env.publicUrl) {
+    // Webhook: Telegram сам присылает сообщения на сервер и будит его, если бесплатный Render уснул
+    try {
+      bot.botInfo = await bot.telegram.getMe(); // заранее, чтобы первый webhook не ждал
+      const secret = crypto.createHash('sha256').update(env.telegramToken).digest('hex').slice(0, 32);
+      const webhook = await bot.createWebhook({
+        domain: env.publicUrl,
+        path: `/telegram-webhook/${secret.slice(0, 12)}`,
+        secret_token: secret,
+        drop_pending_updates: true,
+      });
+      botRouter.use(webhook);
+      console.log('Telegram-бот запущен (webhook):', env.publicUrl);
+    } catch (err) {
+      console.error('Бот не запустился (webhook):', err.message);
+    }
+  } else {
+    // Локально: polling
+    bot.launch({ dropPendingUpdates: true }).catch((err) => console.error('Бот не запустился:', err.message));
+    console.log('Telegram-бот запущен (polling)');
+    const stop = (reason) => { try { bot.stop(reason); } catch {} };
+    process.once('SIGINT', () => stop('SIGINT'));
+    process.once('SIGTERM', () => stop('SIGTERM'));
+  }
 }

@@ -24,6 +24,11 @@ const env = {
   // EMAIL_VERIFICATION=off: вход сразу после регистрации, без кода на почту
   emailVerification: process.env.EMAIL_VERIFICATION !== 'off',
   brevoApiKey: process.env.BREVO_API_KEY || '',
+  // Почта через Google Apps Script (бесплатно, со своего Gmail)
+  gasMailUrl: process.env.GAS_MAIL_URL || '',
+  gasMailSecret: process.env.GAS_MAIL_SECRET || '',
+  // Публичный адрес сервера. Render задаёт RENDER_EXTERNAL_URL сам: тогда бот работает через webhook
+  publicUrl: process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL || '',
   // Сколько прокси стоит перед сервером: Render = 1, Vercel (rewrites) + Render = 2
   trustProxy: Number(process.env.TRUST_PROXY) || 1,
 };
