@@ -18,6 +18,7 @@ const userSchema = new mongoose.Schema(
     isEmailVerified: { type: Boolean, default: true },
     skills: { type: [skillSchema], default: [] },
     telegramId: { type: String, unique: true, sparse: true },
+    telegramLang: { type: String, default: 'uz' }, // язык Telegram, для уведомлений бота
   },
   { timestamps: true }
 );

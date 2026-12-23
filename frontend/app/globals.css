@@ -113,3 +113,5 @@ select { background: var(--bg); border: 1px solid var(--border); color: var(--te
 .chip.want { background: #fb923c22; color: #fb923c; }
 .person h3 { margin: 8px 0 4px; }
 .avatar.sm { width: 48px; height: 48px; font-size: 1.3rem; margin: 0; }
+.lang { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: .85rem; cursor: pointer; width: auto; }
+.lang option { background: var(--card-solid); }

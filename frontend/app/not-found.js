@@ -1,13 +1,14 @@
+'use client';
 import Link from 'next/link';
-
-export const metadata = { title: 'Страница не найдена' };
+import { useT } from '@/lib/i18n';
 
 export default function NotFound() {
+  const { t } = useT();
   return (
     <section className="hero">
       <h1>404</h1>
-      <p>Такой страницы нет.</p>
-      <Link href="/" className="btn">На главную</Link>
+      <p>{t('nf.text')}</p>
+      <Link href="/" className="btn">{t('nf.home')}</Link>
     </section>
   );
 }

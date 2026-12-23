@@ -49,3 +49,16 @@ export const logout = asyncHandler(async (req, res) => {
   res.clearCookie(COOKIE_NAME, { path: '/api/auth' });
   res.json({ message: 'Вы вышли из аккаунта' });
 });
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  await authService.forgotPassword(req.body);
+  res.json({ message: 'Если такой аккаунт есть, мы отправили код в Telegram или на почту' });
+});
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  respond(res, 200, await authService.resetPassword(req.body));
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+  respond(res, 200, await authService.changePassword(req.user.id, req.body));
+});

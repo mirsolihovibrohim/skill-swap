@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../AuthProvider';
 import { api } from '@/lib/api';
 import Chat from './Chat';
-
-const STATUS = { pending: 'ожидает', accepted: 'принята', rejected: 'отклонена' };
+import { useT } from '@/lib/i18n';
 
 export default function SwapsTab() {
   const { user } = useAuth();
+  const { t } = useT();
   const [swaps, setSwaps] = useState(null);
   const [openChat, setOpenChat] = useState(null);
   const [error, setError] = useState('');
@@ -22,8 +22,8 @@ export default function SwapsTab() {
     catch (err) { setError(err.message); }
   }
 
-  if (!swaps) return <p className="muted center">Загрузка...</p>;
-  if (swaps.length === 0) return <p className="muted center">Заявок пока нет. Найди человека во вкладке «Найти людей» и предложи обмен.</p>;
+  if (!swaps) return <p className="muted center">{t('common.loading')}</p>;
+  if (swaps.length === 0) return <p className="muted center">{t('swaps.empty')}</p>;
 
   return (
     <div className="swaps">
@@ -37,21 +37,21 @@ export default function SwapsTab() {
         return (
           <div className="card" key={s.id}>
             <div className="swap-head">
-              <strong>{incoming ? 'Входящая от' : 'Ваша заявка для'} {other.name}</strong>
-              <span className={`badge ${s.status}`}>{STATUS[s.status]}</span>
+              <strong>{incoming ? t('swaps.incoming') : t('swaps.outgoing')} {other.name}</strong>
+              <span className={`badge ${s.status}`}>{t(`st.${s.status}`)}</span>
             </div>
-            <p>Ты учишь: <b>{teach}</b> · Тебя учат: <b>{learn}</b></p>
+            <p>{t('swaps.youTeach')} <b>{teach}</b> · {t('swaps.youLearn')} <b>{learn}</b></p>
             {s.message && <p className="muted">«{s.message}»</p>}
             <div className="actions" style={{ justifyContent: 'flex-start' }}>
               {incoming && s.status === 'pending' && (
                 <>
-                  <button className="btn sm" onClick={() => answer(s.id, 'accepted')}>Принять</button>
-                  <button className="btn ghost sm" onClick={() => answer(s.id, 'rejected')}>Отклонить</button>
+                  <button className="btn sm" onClick={() => answer(s.id, 'accepted')}>{t('swaps.accept')}</button>
+                  <button className="btn ghost sm" onClick={() => answer(s.id, 'rejected')}>{t('swaps.reject')}</button>
                 </>
               )}
               {s.status === 'accepted' && (
                 <button className="btn sm" onClick={() => setOpenChat(openChat === s.id ? null : s.id)}>
-                  {openChat === s.id ? 'Скрыть чат' : 'Открыть чат'}
+                  {openChat === s.id ? t('swaps.hideChat') : t('swaps.openChat')}
                 </button>
               )}
             </div>

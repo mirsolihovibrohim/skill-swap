@@ -34,6 +34,8 @@ export default function AuthProvider({ children }) {
       user, setUser, loading, logout,
       login: (b) => authenticate('/auth/login', b),
       verify: (b) => authenticate('/auth/verify-email', b),
+      resetPassword: (b) => authenticate('/auth/reset-password', b),
+      changePassword: (b) => authenticate('/auth/change-password', b),
       // регистрация только отправляет код, пользователь входит после подтверждения
       // если подтверждение почты выключено, сервер сразу возвращает токен
       register: async (b) => {

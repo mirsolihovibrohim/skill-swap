@@ -1,5 +1,6 @@
 import './globals.css';
 import AuthProvider from '@/components/AuthProvider';
+import { LangProvider } from '@/lib/i18n';
 import Navbar from '@/components/Navbar';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001';
@@ -27,10 +28,12 @@ export default function RootLayout({ children }) {
   return (
     <html lang="ru">
       <body>
-        <AuthProvider>
-          <Navbar />
-          <main className="container">{children}</main>
-        </AuthProvider>
+        <LangProvider>
+          <AuthProvider>
+            <Navbar />
+            <main className="container">{children}</main>
+          </AuthProvider>
+        </LangProvider>
       </body>
     </html>
   );

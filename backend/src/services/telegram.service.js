@@ -11,11 +11,11 @@ export async function createLinkCode(userId) {
 }
 
 // Вызывается ботом, когда пользователь прислал код
-export async function linkAccount(code, telegramId) {
+export async function linkAccount(code, telegramId, lang = 'uz') {
   const doc = await LinkCode.findOneAndDelete({ code: String(code).trim().toUpperCase() });
   if (!doc || doc.expiresAt < new Date()) throw new ApiError(400, 'Код недействителен или истёк');
   try {
-    await User.findByIdAndUpdate(doc.userId, { telegramId: String(telegramId) });
+    await User.findByIdAndUpdate(doc.userId, { telegramId: String(telegramId), telegramLang: lang });
   } catch (err) {
     if (err.code === 11000) throw new ApiError(409, 'Этот Telegram уже привязан к другому аккаунту');
     throw err;

@@ -1,18 +1,16 @@
+'use client';
 import Link from 'next/link';
-
-const steps = [
-  ['1', 'Расскажи о себе', 'Укажи, что умеешь и чему хочешь научиться.'],
-  ['2', 'Найди партнёра', 'Ищи людей по навыкам и отправляй заявку на обмен.'],
-  ['3', 'Учитесь вместе', 'Ты учишь его, он учит тебя. Без денег.'],
-];
+import { useT } from '@/lib/i18n';
 
 export default function Home() {
+  const { t } = useT();
+  const steps = [1, 2, 3].map((n) => [String(n), t(`home.s${n}t`), t(`home.s${n}`)]);
   return (
     <>
       <section className="hero">
-        <h1>Обменивайся <span>навыками</span>,<br />а не деньгами</h1>
-        <p>Ты знаешь английский, а хочешь освоить монтаж? Найди того, кто научит тебя в обмен на твои знания.</p>
-        <Link href="/register" className="btn big">Начать бесплатно</Link>
+        <h1>{t('home.title1')} <span>{t('home.title2')}</span><br />{t('home.title3')}</h1>
+        <p>{t('home.sub')}</p>
+        <Link href="/register" className="btn big">{t('home.cta')}</Link>
       </section>
       <section className="grid">
         {steps.map(([n, title, text]) => (

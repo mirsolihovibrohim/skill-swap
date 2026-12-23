@@ -3,11 +3,13 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { api } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 
 function VerifyForm() {
   const email = useSearchParams().get('email') || '';
   const { verify } = useAuth();
   const router = useRouter();
+  const { t } = useT();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -37,19 +39,19 @@ function VerifyForm() {
     setError(''); setInfo('');
     try {
       await api('/auth/resend-code', { method: 'POST', body: { email } });
-      setInfo('Новый код отправлен');
+      setInfo(t('verify.resent'));
       setWait(60);
     } catch (err) {
       setError(err.message);
     }
   }
 
-  if (!email) return <p className="muted center">Не указан email. Вернись на страницу регистрации.</p>;
+  if (!email) return <p className="muted center">{t('verify.noEmail')}</p>;
 
   return (
     <form className="card form" onSubmit={submit}>
-      <h1>Подтверди email</h1>
-      <p className="muted" style={{ textAlign: 'center' }}>Мы отправили 6-значный код на <b>{email}</b>. Проверь также папку «Спам».</p>
+      <h1>{t('verify.title')}</h1>
+      <p className="muted" style={{ textAlign: 'center' }}>{t('verify.sent')} <b>{email}</b>. {t('verify.spam')}</p>
       <input
         value={code}
         onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -61,9 +63,9 @@ function VerifyForm() {
       />
       {error && <div className="error">{error}</div>}
       {info && <div className="ok">{info}</div>}
-      <button className="btn" disabled={busy || code.length !== 6}>{busy ? 'Проверяем...' : 'Подтвердить'}</button>
+      <button className="btn" disabled={busy || code.length !== 6}>{busy ? t('verify.checking') : t('verify.confirm')}</button>
       <button type="button" className="btn ghost" disabled={wait > 0} onClick={resend}>
-        {wait > 0 ? `Отправить код повторно (${wait})` : 'Отправить код повторно'}
+        {wait > 0 ? `${t('verify.resend')} (${wait})` : t('verify.resend')}
       </button>
     </form>
   );
@@ -71,7 +73,7 @@ function VerifyForm() {
 
 export default function VerifyPage() {
   return (
-    <Suspense fallback={<p className="muted center">Загрузка...</p>}>
+    <Suspense fallback={<p className="muted center">...</p>}>
       <VerifyForm />
     </Suspense>
   );

@@ -2,9 +2,14 @@ import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import User from '../models/User.js';
 import EmailCode from '../models/EmailCode.js';
+import PasswordReset from '../models/PasswordReset.js';
+import RefreshToken from '../models/RefreshToken.js';
+import { sendTelegram, telegramAvailable } from '../utils/notifier.js';
+import { assertEmailDomain } from '../utils/checkEmailDomain.js';
+import { t as botText } from '../bot/texts.js';
 import ApiError from '../utils/ApiError.js';
 import * as tokens from './token.service.js';
-import { sendVerificationCode } from './mail.service.js';
+import { sendVerificationCode, sendPasswordResetCode, mailConfigured } from './mail.service.js';
 import env from '../config/env.js';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -43,6 +48,7 @@ async function sendCode(user) {
 }
 
 export async function register({ email, password, name }) {
+  await assertEmailDomain(email); // выдуманные домены не пускаем
   const passwordHash = await bcrypt.hash(password, 12);
   let user = await User.findOne({ email });
 
@@ -131,4 +137,67 @@ export async function refresh(oldToken) {
 
 export async function logout(token) {
   if (token) await tokens.revokeRefreshToken(token);
+}
+
+// ---------- Восстановление и смена пароля ----------
+
+// Шлём код в Telegram (если привязан) и/или на почту (если почта настроена)
+export async function forgotPassword({ email }) {
+  if (env.isProd && !mailConfigured() && !telegramAvailable()) {
+    throw new ApiError(503, 'Восстановление пароля временно недоступно. Напишите администратору');
+  }
+  const user = await User.findOne({ email });
+  // Ответ всегда одинаковый, чтобы нельзя было выяснить, кто зарегистрирован
+  if (!user || user.isBlocked) return;
+
+  const last = await PasswordReset.findOne({ userId: user._id });
+  if (last && Date.now() - last.createdAt.getTime() < RESEND_COOLDOWN_MS) {
+    throw new ApiError(429, 'Подождите минуту перед повторной отправкой кода');
+  }
+  const code = String(crypto.randomInt(100000, 1000000));
+  await PasswordReset.deleteMany({ userId: user._id });
+  await PasswordReset.create({ userId: user._id, codeHash: hashCode(code), expiresAt: new Date(Date.now() + CODE_TTL_MS) });
+
+  const sentTg = await sendTelegram(user.telegramId, botText(user.telegramLang).resetCode(code));
+  if (mailConfigured()) {
+    await sendPasswordResetCode(user.email, code).catch((err) => { if (!sentTg) throw err; });
+  } else if (!sentTg && !env.isProd) {
+    console.log(`[DEV] Код сброса пароля для ${user.email}: ${code}`);
+  }
+}
+
+export async function resetPassword({ email, code, password }) {
+  const user = await User.findOne({ email });
+  const doc = user && (await PasswordReset.findOne({ userId: user._id }));
+  if (!user || !doc || doc.expiresAt < new Date()) throw new ApiError(400, 'Код недействителен или истёк');
+
+  if (doc.attempts >= MAX_ATTEMPTS) {
+    await doc.deleteOne();
+    throw new ApiError(429, 'Слишком много попыток. Запросите новый код');
+  }
+  if (hashCode(code) !== doc.codeHash) {
+    doc.attempts += 1;
+    await doc.save();
+    throw new ApiError(400, 'Неверный код');
+  }
+  if (user.isBlocked) throw new ApiError(403, 'Аккаунт заблокирован');
+
+  await doc.deleteOne();
+  user.passwordHash = await bcrypt.hash(password, 12);
+  user.isEmailVerified = true;
+  await user.save();
+  await RefreshToken.deleteMany({ userId: user._id }); // выходим со всех устройств
+  return { user: publicUser(user), ...(await issueTokens(user)) };
+}
+
+export async function changePassword(userId, { currentPassword, newPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user) throw new ApiError(404, 'Пользователь не найден');
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    throw new ApiError(400, 'Текущий пароль неверный');
+  }
+  user.passwordHash = await bcrypt.hash(newPassword, 12);
+  await user.save();
+  await RefreshToken.deleteMany({ userId: user._id }); // другие устройства выйдут
+  return { user: publicUser(user), ...(await issueTokens(user)) };
 }

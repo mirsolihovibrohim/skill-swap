@@ -3,10 +3,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { api } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 
 export default function AdminPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const { t } = useT();
   const [data, setData] = useState(null);
   const [stats, setStats] = useState(null);
   const [page, setPage] = useState(1);
@@ -35,44 +37,44 @@ export default function AdminPage() {
     catch (err) { setError(err.message); }
   }
 
-  if (loading || user?.role !== 'admin') return <p className="muted center">Загрузка...</p>;
+  if (loading || user?.role !== 'admin') return <p className="muted center">{t('common.loading')}</p>;
 
   return (
     <>
-      <h1>Админ-панель</h1>
+      <h1>{t('admin.title')}</h1>
       {stats && (
         <div className="grid stats">
-          <div className="card"><div className="big-num">{stats.total}</div><span className="muted">пользователей</span></div>
-          <div className="card"><div className="big-num">{stats.blocked}</div><span className="muted">заблокировано</span></div>
-          <div className="card"><div className="big-num">{stats.admins}</div><span className="muted">админов</span></div>
+          <div className="card"><div className="big-num">{stats.total}</div><span className="muted">{t('admin.users')}</span></div>
+          <div className="card"><div className="big-num">{stats.blocked}</div><span className="muted">{t('admin.blocked')}</span></div>
+          <div className="card"><div className="big-num">{stats.admins}</div><span className="muted">{t('admin.admins')}</span></div>
         </div>
       )}
       <form className="toolbar" onSubmit={(e) => { e.preventDefault(); setPage(1); setQuery(search); }}>
-        <input placeholder="Поиск по имени или email" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button className="btn">Найти</button>
+        <input placeholder={t('admin.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <button className="btn">{t('common.find')}</button>
       </form>
       {error && <div className="error">{error}</div>}
-      {!data ? <p className="muted">Загрузка...</p> : data.users.length === 0 ? (
-        <p className="muted center">Никого не найдено</p>
+      {!data ? <p className="muted">{t('common.loading')}</p> : data.users.length === 0 ? (
+        <p className="muted center">{t('admin.none')}</p>
       ) : (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Имя</th><th>Email</th><th>Роль</th><th>Статус</th><th></th></tr></thead>
+            <thead><tr><th>{t('admin.name')}</th><th>Email</th><th>{t('admin.role')}</th><th>{t('admin.status')}</th><th></th></tr></thead>
             <tbody>
               {data.users.map((u) => (
                 <tr key={u.id}>
                   <td>{u.name}</td>
                   <td className="muted">{u.email}</td>
                   <td><span className={`badge ${u.role}`}>{u.role}</span></td>
-                  <td><span className={`badge ${u.isBlocked ? 'blocked' : 'active'}`}>{u.isBlocked ? 'заблокирован' : 'активен'}</span></td>
+                  <td><span className={`badge ${u.isBlocked ? 'blocked' : 'active'}`}>{u.isBlocked ? t('admin.isBlocked') : t('admin.isActive')}</span></td>
                   <td className="actions">
                     {u.id !== user.id && (
                       <>
                         <button className="btn ghost sm" onClick={() => change(u.id, { isBlocked: !u.isBlocked })}>
-                          {u.isBlocked ? 'Разблокировать' : 'Заблокировать'}
+                          {u.isBlocked ? t('admin.unblock') : t('admin.block')}
                         </button>
                         <button className="btn ghost sm" onClick={() => change(u.id, { role: u.role === 'admin' ? 'user' : 'admin' })}>
-                          {u.role === 'admin' ? 'Снять админа' : 'Сделать админом'}
+                          {u.role === 'admin' ? t('admin.unadmin') : t('admin.makeAdmin')}
                         </button>
                       </>
                     )}
@@ -85,9 +87,9 @@ export default function AdminPage() {
       )}
       {data && data.pages > 1 && (
         <div className="pager">
-          <button className="btn ghost sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Назад</button>
+          <button className="btn ghost sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('common.back')}</button>
           <span className="muted">{data.page} / {data.pages}</span>
-          <button className="btn ghost sm" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Вперёд</button>
+          <button className="btn ghost sm" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>{t('common.next')}</button>
         </div>
       )}
     </>

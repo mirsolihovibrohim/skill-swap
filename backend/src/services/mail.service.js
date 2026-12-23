@@ -44,13 +44,29 @@ async function sendViaBrevo({ to, subject, text, html }) {
   if (!res.ok) throw new Error(`Brevo HTTP ${res.status}: ${await res.text().catch(() => '')}`);
 }
 
-export async function sendVerificationCode(to, code) {
-  const letter = {
+// Настроена ли отправка писем вообще
+export const mailConfigured = () => useBrevo || !!transporter;
+
+export function sendVerificationCode(to, code) {
+  return send({
     to,
     subject: 'Код подтверждения SkillSwap',
     text: `Ваш код подтверждения: ${code}\nОн действует 10 минут. Если это были не вы, просто проигнорируйте письмо.`,
     html: `<p>Ваш код подтверждения SkillSwap:</p><h2 style="letter-spacing:6px">${code}</h2><p>Код действует 10 минут. Если это были не вы, просто проигнорируйте письмо.</p>`,
-  };
+  }, code);
+}
+
+export function sendPasswordResetCode(to, code) {
+  return send({
+    to,
+    subject: 'Восстановление пароля SkillSwap',
+    text: `Код для сброса пароля: ${code}\nОн действует 10 минут. Если вы не запрашивали сброс, просто проигнорируйте письмо.`,
+    html: `<p>Код для сброса пароля SkillSwap:</p><h2 style="letter-spacing:6px">${code}</h2><p>Код действует 10 минут. Если вы не запрашивали сброс, просто проигнорируйте письмо.</p>`,
+  }, code);
+}
+
+async function send(letter, code) {
+  const to = letter.to;
 
   if (!useBrevo && !transporter) {
     if (env.isProd) throw new ApiError(500, 'Почта на сервере не настроена');

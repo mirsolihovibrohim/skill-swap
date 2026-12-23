@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from './AuthProvider';
+import { useT } from '@/lib/i18n';
 
 export default function AuthForm({ mode }) {
   const isRegister = mode === 'register';
   const { login, register } = useAuth();
   const router = useRouter();
+  const { t } = useT();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
   const [details, setDetails] = useState([]);
@@ -40,21 +42,22 @@ export default function AuthForm({ mode }) {
 
   return (
     <form className="card form" onSubmit={submit}>
-      <h1>{isRegister ? 'Создать аккаунт' : 'С возвращением'}</h1>
+      <h1>{isRegister ? t('auth.registerTitle') : t('auth.loginTitle')}</h1>
       {isRegister && (
-        <label>Имя<input name="name" value={form.name} onChange={change} required /></label>
+        <label>{t('auth.name')}<input name="name" value={form.name} onChange={change} required /></label>
       )}
-      <label>Email<input name="email" type="email" value={form.email} onChange={change} required /></label>
-      <label>Пароль<input name="password" type="password" value={form.password} onChange={change} required /></label>
+      <label>{t('auth.email')}<input name="email" type="email" value={form.email} onChange={change} required /></label>
+      <label>{t('auth.password')}<input name="password" type="password" value={form.password} onChange={change} required /></label>
+      {!isRegister && <Link href="/forgot" className="muted" style={{ alignSelf: 'flex-end', fontSize: '.85rem' }}>{t('auth.forgot')}</Link>}
       {error && (
         <div className="error">
           {error}
           {details.map((d) => <div key={d.field + d.message}>• {d.message}</div>)}
         </div>
       )}
-      <button className="btn" disabled={busy}>{busy ? 'Подождите...' : isRegister ? 'Зарегистрироваться' : 'Войти'}</button>
+      <button className="btn" disabled={busy}>{busy ? t('auth.wait') : isRegister ? t('auth.registerBtn') : t('auth.loginBtn')}</button>
       <p className="muted">
-        {isRegister ? <>Уже есть аккаунт? <Link href="/login">Войти</Link></> : <>Нет аккаунта? <Link href="/register">Регистрация</Link></>}
+        {isRegister ? <>{t('auth.haveAccount')} <Link href="/login">{t('auth.loginBtn')}</Link></> : <>{t('auth.noAccount')} <Link href="/register">{t('nav.register')}</Link></>}
       </p>
     </form>
   );

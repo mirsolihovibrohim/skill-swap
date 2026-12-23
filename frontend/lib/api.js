@@ -1,3 +1,5 @@
+import { translateServer } from './i18n';
+
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
 
 // Access-токен живёт только в памяти (не в localStorage): так его не украсть через XSS
@@ -29,8 +31,11 @@ export async function api(path, opts) {
     }
   }
   if (!res.ok) {
-    const err = new Error(data.message || 'Ошибка запроса');
-    err.details = data.details;
+    const raw = data.message || (res.status >= 500 || res.status === 404 ? 'Сервер недоступен, попробуйте через минуту' : 'Ошибка запроса');
+    const err = new Error(translateServer(raw));
+    err.details = Array.isArray(data.details)
+      ? data.details.map((d) => ({ ...d, message: translateServer(d.message) }))
+      : data.details;
     throw err;
   }
   return data;

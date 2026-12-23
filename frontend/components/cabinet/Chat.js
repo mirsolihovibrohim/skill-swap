@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 
 export default function Chat({ swapId, myId }) {
   const [messages, setMessages] = useState([]);
@@ -8,6 +9,7 @@ export default function Chat({ swapId, myId }) {
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const box = useRef(null);
+  const { t } = useT();
 
   const load = useCallback(async () => {
     try { setMessages((await api(`/swaps/${swapId}/messages`)).messages); }
@@ -41,15 +43,15 @@ export default function Chat({ swapId, myId }) {
   return (
     <div className="chat">
       <div className="chat-box" ref={box}>
-        {messages.length === 0 && <p className="muted center">Напиши первое сообщение и договоритесь о времени занятия</p>}
+        {messages.length === 0 && <p className="muted center">{t('chat.empty')}</p>}
         {messages.map((m) => (
           <div key={m.id} className={m.senderId === myId ? 'msg mine' : 'msg'}>{m.text}</div>
         ))}
       </div>
       {error && <div className="error">{error}</div>}
       <form className="chat-form" onSubmit={send}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Сообщение..." maxLength={1000} />
-        <button className="btn" disabled={sending}>{sending ? '...' : 'Отправить'}</button>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t('chat.placeholder')} maxLength={1000} />
+        <button className="btn" disabled={sending}>{sending ? '...' : t('chat.send')}</button>
       </form>
     </div>
   );

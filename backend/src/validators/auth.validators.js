@@ -1,13 +1,24 @@
 import { z } from 'zod';
 
+const password = z
+  .string()
+  .min(8, 'Пароль минимум 8 символов')
+  .max(72, 'Пароль максимум 72 символа')
+  .regex(/[A-Za-z]/, 'Пароль должен содержать букву')
+  .regex(/[0-9]/, 'Пароль должен содержать цифру');
+const email = z.string().trim().toLowerCase().email('Некорректный email').max(255);
+const code = z.string().trim().regex(/^\d{6}$/, 'Код состоит из 6 цифр');
+
+export const forgotSchema = z.object({ email });
+export const resetSchema = z.object({ email, code, password });
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Введите текущий пароль'),
+  newPassword: password,
+});
+
 export const registerSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Некорректный email').max(255),
-  password: z
-    .string()
-    .min(8, 'Пароль минимум 8 символов')
-    .max(72, 'Пароль максимум 72 символа')
-    .regex(/[A-Za-z]/, 'Пароль должен содержать букву')
-    .regex(/[0-9]/, 'Пароль должен содержать цифру'),
+  email,
+  password,
   name: z.string().trim().min(2, 'Имя минимум 2 символа').max(100),
 });
 
