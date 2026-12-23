@@ -1,5 +1,5 @@
 // Backend manzili (Render). Vercel sozlamasi bo'lmasa ham ishlaydi
-const backend = process.env.BACKEND_URL || 'https://skill-swap-api-19zl.onrender.com';
+const backend = process.env.BACKEND_URL || 'https://skill-swap-api-l9zl.onrender.com';
 
 const nextConfig = {
   async rewrites() {
