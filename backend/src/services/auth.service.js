@@ -33,8 +33,9 @@ async function issueTokens(user) {
   return { accessToken, refresh };
 }
 
-// Код на почту просим, только если почта настроена (иначе письмо не уйдёт)
-const needEmailCode = () => env.emailVerification && mailConfigured();
+// Код на почту требуем ВСЕГДА (кроме явного EMAIL_VERIFICATION=off для локальной разработки),
+// иначе можно зарегистрироваться с чужим/несуществующим email и сразу войти
+const needEmailCode = () => env.emailVerification;
 
 const hashCode = (code) => crypto.createHash('sha256').update(code).digest('hex');
 
@@ -114,10 +115,6 @@ export async function login({ email, password }) {
   if (!ok) throw new ApiError(401, 'Неверный email или пароль');
   if (user.isBlocked) throw new ApiError(403, 'Аккаунт заблокирован');
 
-  if (!user.isEmailVerified && !needEmailCode()) {
-    user.isEmailVerified = true;
-    await user.save();
-  }
   if (!user.isEmailVerified) {
     // Отправляем свежий код и просим подтвердить почту
     await sendCode(user).catch((err) => { if (!(err instanceof ApiError)) console.error(err); });
